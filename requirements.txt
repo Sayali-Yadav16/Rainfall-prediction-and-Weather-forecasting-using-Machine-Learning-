@@ -1,0 +1,13 @@
+Flask==2.3.2
+Flask-CORS==4.0.0
+Flask-MySQLdb==1.0.1
+PyMySQL==1.1.0
+scikit-learn==1.5.1
+xgboost==2.1.1
+pandas==2.2.2
+numpy==1.26.4
+reportlab==4.2.2
+plotly==5.22.0
+joblib==1.4.2
+werkzeug==3.0.3
+python-dotenv==1.0.1

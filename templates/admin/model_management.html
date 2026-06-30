@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+
+{% block title %}Rainfall AI - Model Management{% endblock %}
+
+{% block content %}
+<div class="fade-in mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text mb-1">Model Registry</h1>
+            <p class="text-muted mb-0">Monitor, retrain, and manage ensemble ML models.</p>
+        </div>
+        <button class="premium-btn" id="retrainBtn" onclick="retrainModels()">
+            <i class="fas fa-sync-alt"></i> Retrain All Models
+        </button>
+    </div>
+
+    <!-- Retrain Status -->
+    <div id="retrainStatus" class="glass-card mb-4" style="display: none;">
+        <div class="d-flex align-items-center gap-3">
+            <i class="fas fa-circle-notch fa-spin text-primary fa-2x"></i>
+            <div>
+                <h5 class="mb-1">Retraining in Progress...</h5>
+                <p class="text-muted mb-0 small">Generating sample data and fitting all 4 ensemble models.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Model Cards Grid -->
+    <div class="row g-4">
+        {% for model in model_metrics %}
+        <div class="col-md-6">
+            <div class="glass-card h-100">
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <div class="p-3 rounded-4" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">
+                        <i class="fas fa-brain fa-lg text-white"></i>
+                    </div>
+                    <div>
+                        <h4 class="mb-0 h5">{{ model.model_name }}</h4>
+                        <small class="text-muted">Last updated: {{ model.updated_at.strftime('%d %b %Y') if model.updated_at else 'N/A' }}</small>
+                    </div>
+                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-auto">Active</span>
+                </div>
+
+                <div class="row g-3 text-center mb-4">
+                    <div class="col-3">
+                        <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.03);">
+                            <span class="d-block fw-bold text-primary">{{ "%.1f"|format(model.accuracy * 100) }}%</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Accuracy</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.03);">
+                            <span class="d-block fw-bold text-info">{{ "%.1f"|format(model.model_precision * 100) }}%</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Precision</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.03);">
+                            <span class="d-block fw-bold text-warning">{{ "%.1f"|format(model.recall * 100) }}%</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">Recall</small>
+                        </div>
+                    </div>
+                    <div class="col-3">
+                        <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.03);">
+                            <span class="d-block fw-bold text-success">{{ "%.1f"|format(model.f1_score * 100) }}%</span>
+                            <small class="text-muted" style="font-size: 0.7rem;">F1 Score</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="progress mb-2" style="height: 6px; background: rgba(255,255,255,0.05);">
+                    <div class="progress-bar" role="progressbar" style="width: {{ model.accuracy * 100 }}%; background: linear-gradient(90deg, var(--primary), var(--secondary));"></div>
+                </div>
+                <small class="text-muted">Overall Performance Score</small>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Back to Admin -->
+    <div class="text-center mt-5">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-outline-light rounded-pill px-4">
+            <i class="fas fa-arrow-left me-2"></i> Back to Dashboard
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function retrainModels() {
+    const btn = document.getElementById('retrainBtn');
+    const status = document.getElementById('retrainStatus');
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Retraining...';
+    status.style.display = 'block';
+    
+    try {
+        const response = await fetch('/admin/retrain_models', { method: 'POST' });
+        const data = await response.json();
+        
+        if (data.success) {
+            status.innerHTML = `
+                <div class="d-flex align-items-center gap-3">
+                    <i class="fas fa-check-circle text-success fa-2x"></i>
+                    <div>
+                        <h5 class="mb-1 text-success">Retraining Complete!</h5>
+                        <p class="text-muted mb-0 small">All models have been updated. Refreshing page...</p>
+                    </div>
+                </div>`;
+            setTimeout(() => location.reload(), 2000);
+        } else {
+            throw new Error(data.error || 'Unknown error');
+        }
+    } catch (error) {
+        status.innerHTML = `
+            <div class="d-flex align-items-center gap-3">
+                <i class="fas fa-exclamation-triangle text-danger fa-2x"></i>
+                <div>
+                    <h5 class="mb-1 text-danger">Retraining Failed</h5>
+                    <p class="text-muted mb-0 small">${error.message}</p>
+                </div>
+            </div>`;
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync-alt"></i> Retry';
+    }
+}
+</script>
+{% endblock %}

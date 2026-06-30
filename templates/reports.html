@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Rainfall AI - Historical Reports{% endblock %}
+
+{% block content %}
+<div class="fade-in mt-4 mb-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text mb-1">Generated Reports</h1>
+            <p class="text-muted mb-0">Audit trail of all meteorological intelligence sessions.</p>
+        </div>
+        <button class="premium-btn px-4" onclick="exportData('historical')">
+            <i class="fas fa-file-csv"></i> Global Export
+        </button>
+    </div>
+
+    <!-- Filter Component -->
+    <div class="glass-card mb-5">
+        <form id="filterForm" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <div class="form-group">
+                    <label class="mb-2">Session Identifier</label>
+                    <input type="text" name="prediction_id" class="glass-input" placeholder="Search by #ID...">
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="form-group">
+                    <label class="mb-2">Geographic Filter</label>
+                    <select name="city_id" class="glass-input">
+                        <option value="">All Regions</option>
+                        {% for city in cities %}
+                        <option value="{{ city.id }}">{{ city.city_name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="premium-btn w-100 justify-content-center">
+                    <i class="fas fa-search me-2"></i> Query
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Reports Table -->
+    <div class="glass-card">
+        <div class="table-responsive">
+            <table class="table table-dark table-hover mb-0">
+                <thead>
+                    <tr class="text-muted small text-uppercase">
+                        <th>ID</th>
+                        <th>Timestamp</th>
+                        <th>Location</th>
+                        <th>Outcome</th>
+                        <th>Confidence</th>
+                        <th class="text-end">Session Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="reportsTableBody" class="small">
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <i class="fas fa-circle-notch fa-spin me-2 text-primary"></i> Accessing local records...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        fetchReports();
+
+        document.getElementById('filterForm').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const formData = new FormData(this);
+            const params = new URLSearchParams(formData);
+            fetchReports(params.toString());
+        });
+    });
+
+    async function fetchReports(queryString = '') {
+        const tableBody = document.getElementById('reportsTableBody');
+        
+        try {
+            const response = await fetch(`/api/reports?${queryString}`);
+            const reports = await response.json();
+
+            if (reports.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-muted">No matching intelligence reports found.</td></tr>';
+                return;
+            }
+
+            tableBody.innerHTML = reports.map(report => `
+                <tr class="align-middle">
+                    <td class="fw-bold text-primary">#${report.id}</td>
+                    <td class="text-muted">${new Date(report.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</td>
+                    <td><i class="fas fa-location-dot me-2 opacity-50"></i>${report.city_name}</td>
+                    <td>
+                        <span class="badge ${report.predicted_class ? 'bg-primary' : 'bg-warning'} bg-opacity-10 ${report.predicted_class ? 'text-primary' : 'text-warning'} border border-${report.predicted_class ? 'primary' : 'warning'} border-opacity-25">
+                            ${report.predicted_class ? 'Rain Expected' : 'Skies Clear'}
+                        </span>
+                    </td>
+                    <td class="fw-bold">${(report.confidence_score * 100).toFixed(1)}%</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-light rounded-pill px-3 me-2" onclick="downloadReport(${report.id})">
+                            <i class="fas fa-download me-1"></i> PDF
+                        </button>
+                        <a href="/analytics?city_id=${report.city_id}" class="btn btn-sm btn-outline-primary rounded-pill px-3">
+                            <i class="fas fa-chart-bar"></i> Details
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (error) {
+            tableBody.innerHTML = '<tr><td colspan="6" class="text-center py-5 text-danger">Database Error: Failed to retrieve intelligence reports.</td></tr>';
+        }
+    }
+
+    function downloadReport(id) {
+        const btn = event.currentTarget;
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-sync fa-spin"></i>';
+
+        fetch('/generate_report', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prediction_id: id })
+        })
+        .then(response => response.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Report_#${id}_Analysis.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        })
+        .finally(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+        });
+    }
+
+    function exportData(type) {
+        fetch('/export_data', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: type })
+        })
+        .then(response => response.blob())
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Rainfall_AI_Data_${new Date().toISOString().split('T')[0]}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        });
+    }
+</script>
+<style>
+.table-hover tbody tr:hover {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+}
+.table thead th {
+    border-bottom: 2px solid rgba(255, 255, 255, 0.05);
+}
+.badge {
+    padding: 0.5em 1em;
+    font-weight: 500;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Rainfall AI - Precision Meteorological Intelligence{% endblock %}
+
+{% block content %}
+<!-- Hero Section with Particle-like Aura -->
+<section class="hero-section text-center fade-in py-5 mt-4 position-relative">
+    <div class="mb-4">
+        <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary px-3 py-2 border border-primary border-opacity-25" style="backdrop-filter: blur(10px);">
+            <i class="fas fa-microchip me-2 animate-pulse"></i> Next-Gen Prediction Architecture
+        </span>
+    </div>
+    <h1 class="display-3 fw-bold mb-4 gradient-text" style="letter-spacing: -2px; line-height: 1.1;">
+        Predicting Rainfall with<br>Ensemble Intelligence.
+    </h1>
+    <p class="lead text-muted mx-auto mb-5" style="max-width: 850px; font-weight: 400; font-size: 1.25rem; line-height: 1.6;">
+        Our system integrates high-dimensional meteorological data with an ensemble of advanced machine learning models—<strong>XGBoost, Random Forest, and Gradient Boosting</strong>—to deliver ultra-accurate, localized weather forecasts.
+    </p>
+    <div class="d-flex justify-content-center gap-4 flex-wrap">
+        <a href="{{ url_for('predict') }}" class="premium-btn shadow-lg" style="padding: 1rem 2.5rem; font-size: 1.1rem; border-radius: 16px;">
+            Initialize Forecast <i class="fas fa-bolt ms-2"></i>
+        </a>
+        <a href="#workflow" class="btn btn-outline-light rounded-pill px-4 py-3" style="border-color: rgba(255,255,255,0.15); backdrop-filter: blur(5px);">
+            Explore Mechanism <i class="fas fa-arrow-down ms-2"></i>
+        </a>
+    </div>
+</section>
+
+<!-- Advanced Metrics Tracker -->
+<div class="row mt-5 pt-4 mb-5 fade-in" style="animation-delay: 0.2s;">
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center border-0">
+            <div class="h2 fw-800 text-primary mb-0">{{ accuracy }}%</div>
+            <div class="text-muted small text-uppercase fw-600 ls-1">Model accuracy</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center border-0">
+            <div class="h2 fw-800 text-info mb-0">{{ city_count }}</div>
+            <div class="text-muted small text-uppercase fw-600 ls-1">Supported Cities</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center border-0">
+            <div class="h2 fw-800 text-success mb-0">x4</div>
+            <div class="text-muted small text-uppercase fw-600 ls-1">Ensemble Depth</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="glass-card p-4 text-center border-0">
+            <div class="h2 fw-800 text-warning mb-0">Live</div>
+            <div class="text-muted small text-uppercase fw-600 ls-1">Real-time Feed</div>
+        </div>
+    </div>
+</div>
+
+<!-- Core Features Grid -->
+<div class="page-grid mt-5" id="features">
+    <div class="glass-card feature-card p-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="feature-icon-wrapper" style="width: 60px; height: 60px; background: rgba(99, 102, 241, 0.1); border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #6366f1; font-size: 1.5rem;">
+                <i class="fas fa-brain"></i>
+            </div>
+            <h3 class="h4 mb-0 fw-700">Ensemble Intelligence</h3>
+        </div>
+        <p class="text-muted mb-0" style="line-height: 1.7;">
+            Unlike single-model systems, Rainfall AI leverages a weighted voting mechanism across four distinct algorithms. This cross-validation minimizes variance and practically eliminates prediction bias.
+        </p>
+    </div>
+
+    <div class="glass-card feature-card p-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="feature-icon-wrapper" style="width: 60px; height: 60px; background: rgba(16, 185, 129, 0.1); border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #10b981; font-size: 1.5rem;">
+                <i class="fas fa-wind"></i>
+            </div>
+            <h3 class="h4 mb-0 fw-700">Dynamic Multi-Param Analysis</h3>
+        </div>
+        <p class="text-muted mb-0" style="line-height: 1.7;">
+            We process complex atmospheric variables including Dew Point, Pressure Differentials, and Cloud Coverage. This multi-layered approach captures the chaotic nature of weather with stunning clarity.
+        </p>
+    </div>
+
+    <div class="glass-card feature-card p-5">
+        <div class="d-flex align-items-center gap-3 mb-4">
+            <div class="feature-icon-wrapper" style="width: 60px; height: 60px; background: rgba(245, 158, 11, 0.1); border-radius: 18px; display: flex; align-items: center; justify-content: center; color: #f59e0b; font-size: 1.5rem;">
+                <i class="fas fa-chart-area"></i>
+            </div>
+            <h3 class="h4 mb-0 fw-700">Predictive Visualization</h3>
+        </div>
+        <p class="text-muted mb-0" style="line-height: 1.7;">
+            Don't just get a number—get the story. Our analytics dashboard visualizes the "why" behind every prediction, mapping confidence scores and historical correlations in real-time.
+        </p>
+    </div>
+</div>
+
+<!-- Workflow Section -->
+<section id="workflow" class="py-5 mt-5 fade-in">
+    <div class="text-center mb-5">
+        <h2 class="h1 gradient-text fw-800 mb-3">The Forecasting Pipeline</h2>
+        <p class="text-muted">How we turn raw atmospheric data into actionable intelligence.</p>
+    </div>
+    
+    <div class="row g-4">
+        <div class="col-md-4">
+            <div class="text-center">
+                <div class="step-num shadow mb-4" style="width: 50px; height: 50px; background: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; font-weight: 700;">1</div>
+                <h5 class="fw-700">Data Injection</h5>
+                <p class="text-muted small px-lg-4">Live meteorological sensors feed temperature, humidity, and barometric data into the system.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-center">
+                <div class="step-num shadow mb-4" style="width: 50px; height: 50px; background: #9d4edd; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; font-weight: 700;">2</div>
+                <h5 class="fw-700">Ensemble Processing</h5>
+                <p class="text-muted small px-lg-4">XGBoost and Random Forest models run parallel simulations to determine precipitation probability.</p>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="text-center">
+                <div class="step-num shadow mb-4" style="width: 50px; height: 50px; background: #f72585; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto; font-weight: 700;">3</div>
+                <h5 class="fw-700">Final Verification</h5>
+                <p class="text-muted small px-lg-4">A final cross-validation layer filters out noise and delivers the definitive rainfall forecast.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<div class="glass-card cta-card mt-5 mb-5 p-5 text-center fade-in bg-opacity-10 border-opacity-10" style="border-radius: 40px; border-width: 2px;">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8 text-lg-start">
+            <h2 class="mb-2 gradient-text display-6 fw-800">Ready to unlock heavy-duty insights?</h2>
+            <p class="text-muted mb-0" style="font-size: 1.1rem;">Whether for agriculture, research, or urban planning, precision starts here.</p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <a href="{{ url_for('predict') }}" class="premium-btn px-5 py-3 shadow-lg" style="font-size: 1.2rem;">
+                Run Engine <i class="fas fa-chevron-right ms-2 mt-1"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    @keyframes pulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.1); opacity: 0.8; }
+    }
+    .animate-pulse {
+        animation: pulse 2s infinite ease-in-out;
+    }
+    .ls-1 { letter-spacing: 1px; }
+    .fw-800 { font-weight: 800; }
+    .fw-700 { font-weight: 700; }
+    .fw-600 { font-weight: 600; }
+</style>
+{% endblock %}

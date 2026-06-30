@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Rainfall AI - Advanced Analytics{% endblock %}
+
+{% block content %}
+<div class="fade-in mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="gradient-text mb-1">Analytics Intelligence</h1>
+            <p class="text-muted mb-0">Discover meteorological patterns and model performance trends.</p>
+        </div>
+        <button class="premium-btn px-4" onclick="exportData()">
+            <i class="fas fa-file-export"></i> Export CSV
+        </button>
+    </div>
+
+    <!-- Filters Section -->
+    <div class="glass-card mb-4">
+        <form method="GET" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <div class="form-group">
+                    <label class="mb-2">Region Focus</label>
+                    <select name="city_id" class="glass-input" onchange="this.form.submit()">
+                        <option value="">Consolidated (All Cities)</option>
+                        {% for city in cities %}
+                        <option value="{{ city.id }}" {% if selected_city == city.id %}selected{% endif %}>
+                            {{ city.city_name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-5">
+                <div class="form-group">
+                    <label class="mb-2">Temporal Window</label>
+                    <select name="days" class="glass-input" onchange="this.form.submit()">
+                        <option value="7" {% if days == 7 %}selected{% endif %}>Last 7 Cycles</option>
+                        <option value="30" {% if days == 30 %}selected{% endif %}>Last 30 Cycles</option>
+                        <option value="90" {% if days == 90 %}selected{% endif %}>Last 90 Cycles</option>
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="premium-btn w-100 justify-content-center">
+                    <i class="fas fa-filter"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Insights Grid -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="glass-card text-center p-4 h-100">
+                <span class="stat-lab">Total Samples</span>
+                <span class="stat-val gradient-text">{{ history|length }}</span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="glass-card text-center p-4 h-100">
+                <span class="stat-lab">Precipitation Events</span>
+                <span class="stat-val text-primary">
+                    {{ history|selectattr('predicted_class', 'equalto', 1)|list|length }}
+                </span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="glass-card text-center p-4 h-100">
+                <span class="stat-lab">Event Frequency</span>
+                <span class="stat-val text-info">
+                    {% if history %}
+                        {{ "%.1f"|format(history|selectattr('predicted_class', 'equalto', 1)|list|length / history|length * 100) }}%
+                    {% else %}0%{% endif %}
+                </span>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="glass-card text-center p-4 h-100">
+                <span class="stat-lab">Confidence Ceiling</span>
+                <span class="stat-val text-success">
+                    {% if history %}
+                        {{ "%.1f"|format(history|map(attribute='confidence_score')|max * 100 if history else 0) }}%
+                    {% else %}0%{% endif %}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <div class="glass-card h-100">
+                <h4 class="h6 text-muted mb-4 text-uppercase">Rainfall Probability Trend</h4>
+                <div style="height: 350px;">
+                    <canvas id="historicalChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="glass-card h-100">
+                <h4 class="h6 text-muted mb-4 text-uppercase">Distribution Analysis</h4>
+                <div style="height: 350px;">
+                    <canvas id="distributionChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mt-2">
+        <div class="col-md-6">
+            <div class="glass-card">
+                <h4 class="h6 text-muted mb-4 text-uppercase">Model Accuracy Comparison</h4>
+                <div style="height: 300px;">
+                    <canvas id="modelComparisonChart"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="glass-card">
+                <h4 class="h6 text-muted mb-4 text-uppercase">Feature Contribution</h4>
+                <div style="height: 300px;">
+                    <canvas id="featureImportanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Chart.js Default Configs for Dark Theme
+    Chart.defaults.color = 'rgba(255, 255, 255, 0.6)';
+    Chart.defaults.borderColor = 'rgba(255, 255, 255, 0.1)';
+
+    // 1. Historical Trend
+    const histCtx = document.getElementById('historicalChart').getContext('2d');
+    new Chart(histCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for pred in history|reverse %}'{{ pred.created_at.strftime("%d %b") }}',{% endfor %}],
+            datasets: [{
+                label: 'Rain Probability (%)',
+                data: [{% for pred in history|reverse %}{{ pred.ensemble_score * 100 }},{% endfor %}],
+                borderColor: '#667eea',
+                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                fill: true,
+                tension: 0.4,
+                borderWidth: 3,
+                pointBackgroundColor: '#fff',
+                pointBorderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: true, max: 100 } }
+        }
+    });
+
+    // 2. Distribution Pie
+    const distCtx = document.getElementById('distributionChart').getContext('2d');
+    new Chart(distCtx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Rainy', 'Clear'],
+            datasets: [{
+                data: [
+                    {{ history|selectattr('predicted_class', 'equalto', 1)|list|length }},
+                    {{ history|selectattr('predicted_class', 'equalto', 0)|list|length }}
+                ],
+                backgroundColor: ['#667eea', 'rgba(255, 255, 255, 0.05)'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '75%',
+            plugins: { legend: { position: 'bottom' } }
+        }
+    });
+
+    // 3. Model Performance (Bars)
+    const modelCtx = document.getElementById('modelComparisonChart').getContext('2d');
+    new Chart(modelCtx, {
+        type: 'bar',
+        data: {
+            labels: [{% for m in model_metrics %}'{{ m.model_name }}',{% endfor %}],
+            datasets: [{
+                label: 'Accuracy Rating',
+                data: [{% for m in model_metrics %}{{ m.accuracy }},{% endfor %}],
+                backgroundColor: ['#48bb78', '#667eea', '#764ba2', '#ed64a6', '#4cc9f0'],
+                borderRadius: 8
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // 4. Feature Importance
+    const featureCtx = document.getElementById('featureImportanceChart').getContext('2d');
+    new Chart(featureCtx, {
+        type: 'radar',
+        data: {
+            labels: [{% for feat in feature_importance.keys() %}'{{ feat.replace("_", " ").title() }}',{% endfor %}],
+            datasets: [{
+                label: 'Impact Factor',
+                data: [{% for val in feature_importance.values() %}{{ val }},{% endfor %}],
+                backgroundColor: 'rgba(102, 126, 234, 0.2)',
+                borderColor: '#667eea',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: { r: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } } }
+        }
+    });
+});
+
+function exportData() {
+    // Logic from original template
+    const cityId = document.querySelector('select[name="city_id"]').value;
+    const days = document.querySelector('select[name="days"]').value;
+    
+    fetch('/export_data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type: 'historical', city_id: cityId, days: days })
+    })
+    .then(response => response.blob())
+    .then(blob => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'rainfall_intelligence_export.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+    });
+}
+</script>
+{% endblock %}
